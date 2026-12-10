@@ -11,6 +11,12 @@
 #define PIR_PIN      13
 #define STATUS_LED   2            // on-board blue LED: solid = MQTT connected
 
+// Bare-board testing (nothing wired): 1 = the on-board LED mirrors relay 1
+// instead of showing MQTT status. Set by `pio run -e esp32dev-bench`.
+#ifndef LED_SHOWS_RELAY1
+#define LED_SHOWS_RELAY1 0
+#endif
+
 // Most cheap relay modules switch ON when the input is pulled LOW.
 // If your relay works the wrong way round, set this to false.
 #define RELAY_ACTIVE_LOW true
