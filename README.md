@@ -58,6 +58,7 @@ Use `python run.py`, not `uvicorn app.main:app` directly: on Windows uvicorn's d
 event loop can't run the MQTT client, so the backend would never connect.
 
 API docs: http://localhost:8000/docs
+Browser test page (same controls as the app, no Flutter needed): http://localhost:8000/ui
 
 ## 3. Flash the ESP32
 

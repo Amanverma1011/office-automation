@@ -36,7 +36,7 @@ def pub_relay(i):
 
 
 def on_connect(client, userdata, flags, rc, props=None):
-    print("connected")
+    print(f"connected ({rc})")
     client.publish(f"{base}/status", "online", qos=1, retain=True)
     client.subscribe(f"{base}/relay/+/set", qos=1)
     for i in relays:
@@ -45,8 +45,14 @@ def on_connect(client, userdata, flags, rc, props=None):
 
 
 def on_message(client, userdata, msg):
-    i = int(msg.topic.split("/")[3])
-    cmd = msg.payload.decode().strip().upper()
+    # Expect office/<node>/relay/<n>/set. Anything else is ignored: an exception
+    # here would kill paho's network thread and the sim would go silently deaf.
+    parts = msg.topic.split("/")
+    if len(parts) != 5 or parts[2] != "relay" or parts[4] != "set" or not parts[3].isdigit():
+        print(f"ignoring unexpected message on {msg.topic!r}")
+        return
+    i = int(parts[3])
+    cmd = msg.payload.decode(errors="ignore").strip().upper()
     if i in relays:
         relays[i] = {"ON": True, "OFF": False, "TOGGLE": not relays[i]}.get(cmd, relays[i])
         print(f"relay {i} -> {'ON' if relays[i] else 'OFF'}")
