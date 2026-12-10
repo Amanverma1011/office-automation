@@ -1,0 +1,12 @@
+# Pure-Python MQTT broker for running WITHOUT Docker (bench testing only).
+#   pip install amqtt
+#   amqtt -c infra/amqtt.yaml
+# Same behaviour as infra/mosquitto: port 1883, anonymous clients allowed.
+---
+listeners:
+  default:
+    type: tcp
+    bind: 0.0.0.0:1883
+plugins:
+  amqtt.plugins.authentication.AnonymousAuthPlugin:
+    allow_anonymous: true
