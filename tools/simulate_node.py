@@ -39,6 +39,7 @@ def on_connect(client, userdata, flags, rc, props=None):
     print(f"connected ({rc})")
     client.publish(f"{base}/status", "online", qos=1, retain=True)
     client.subscribe(f"{base}/relay/+/set", qos=1)
+    client.subscribe(f"{base}/status", qos=1)
     for i in relays:
         pub_relay(i)
     client.publish(f"{base}/motion", "OFF", qos=1, retain=True)
@@ -47,6 +48,12 @@ def on_connect(client, userdata, flags, rc, props=None):
 def on_message(client, userdata, msg):
     # Expect office/<node>/relay/<n>/set. Anything else is ignored: an exception
     # here would kill paho's network thread and the sim would go silently deaf.
+    if msg.topic == f"{base}/status":
+        # Same as the firmware: a stale last-will can land after we reconnected.
+        if msg.payload.decode(errors="ignore").strip().lower() == "offline":
+            print("stale 'offline' status seen, re-publishing 'online'")
+            client.publish(f"{base}/status", "online", qos=1, retain=True)
+        return
     parts = msg.topic.split("/")
     if len(parts) != 5 or parts[2] != "relay" or parts[4] != "set" or not parts[3].isdigit():
         print(f"ignoring unexpected message on {msg.topic!r}")

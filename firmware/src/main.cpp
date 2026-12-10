@@ -66,6 +66,17 @@ void onMessage(char* topic, byte* payload, unsigned int len) {
   msg.trim();
   msg.toUpperCase();
 
+  // After a reset, the broker can publish our OLD connection's last-will
+  // ("offline", retained) after we have already reconnected. We are clearly
+  // online if we're reading this, so put the record straight.
+  if (t == BASE + "/status") {
+    if (msg == "OFFLINE") {
+      Serial.println("Stale 'offline' status seen, re-publishing 'online'");
+      mqtt.publish(t.c_str(), "online", true);
+    }
+    return;
+  }
+
   // expect office/<node>/relay/<n>/set
   String prefix = BASE + "/relay/";
   if (!t.startsWith(prefix) || !t.endsWith("/set")) return;
@@ -100,6 +111,7 @@ bool connectMqtt() {
   Serial.println("MQTT connected");
   mqtt.publish(willTopic.c_str(), "online", true);
   mqtt.subscribe((BASE + "/relay/+/set").c_str(), 1);
+  mqtt.subscribe(willTopic.c_str(), 1);   // to correct a stale last-will, see onMessage
   publishAll();
   return true;
 }
@@ -144,7 +156,10 @@ void setup() {
   Serial.println("\nOffice node booting: " + BASE);
 
   pinMode(STATUS_LED, OUTPUT);
-  pinMode(PIR_PIN, INPUT);
+  // Pull-down: an unplugged/loose PIR reads "no motion" instead of floating
+  // and flooding MQTT with random Motion ON/OFF. The HC-SR501 drives its
+  // output actively, so this doesn't affect a connected sensor.
+  pinMode(PIR_PIN, INPUT_PULLDOWN);
 
   // Restore relays BEFORE Wi-Fi so lights come back instantly after a power cut
   prefs.begin("relays", false);
