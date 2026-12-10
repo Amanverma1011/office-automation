@@ -17,6 +17,7 @@ from typing import Literal
 import aiomqtt
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel
 
 MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
@@ -174,6 +175,20 @@ class RelayCommand(BaseModel):
 
 class AutomationSettings(BaseModel):
     enabled: bool
+
+
+STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+
+
+@app.get("/", include_in_schema=False)
+async def root():
+    return RedirectResponse("/ui")
+
+
+@app.get("/ui", include_in_schema=False)
+async def ui():
+    """Browser test page: same features as the Flutter app, no build needed."""
+    return FileResponse(os.path.join(STATIC_DIR, "index.html"))
 
 
 @app.get("/health")
