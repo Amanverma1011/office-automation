@@ -72,6 +72,11 @@ Browser test page (same controls as the app, no Flutter needed): http://localhos
 
 Later updates over Wi-Fi: uncomment `upload_protocol`/`upload_port` in `platformio.ini`.
 
+**Nothing wired yet?** Flash the bench build: `pio run -e esp32dev-bench -t upload`.
+The on-board blue LED then mirrors relay 1 ("Lights" in the app), so you can test the whole
+chain with a bare ESP32. `DHT read failed` in the serial log is expected without a sensor.
+Flash the normal build (`pio run -t upload`) once the relay module is connected.
+
 ## 4. Check with MQTT Explorer
 
 Connect to your laptop IP on port 1883. You'll see `office/test/...`.

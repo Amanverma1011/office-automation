@@ -39,10 +39,20 @@ unsigned long lastSensorMs = 0;
 unsigned long lastMqttTryMs = 0;
 unsigned long lastWifiTryMs = 0;
 
+// ---------- Status LED ----------
+void statusLed(bool on) {
+#if !LED_SHOWS_RELAY1
+  digitalWrite(STATUS_LED, on ? HIGH : LOW);
+#endif
+}
+
 // ---------- Relays ----------
 void writeRelay(uint8_t i, bool on) {
   bool level = RELAY_ACTIVE_LOW ? !on : on;
   digitalWrite(RELAY_PINS[i], level ? HIGH : LOW);
+#if LED_SHOWS_RELAY1
+  if (i == 0) digitalWrite(STATUS_LED, on ? HIGH : LOW);
+#endif
 }
 
 void publishRelay(uint8_t i) {
@@ -187,7 +197,7 @@ void loop() {
 
   // Wi-Fi watchdog
   if (WiFi.status() != WL_CONNECTED) {
-    digitalWrite(STATUS_LED, LOW);
+    statusLed(false);
     if (now - lastWifiTryMs > 10000) {
       lastWifiTryMs = now;
       Serial.println("Wi-Fi down, reconnecting...");
@@ -201,7 +211,7 @@ void loop() {
 
   // MQTT reconnect (non-blocking, every 5 s)
   if (!mqtt.connected()) {
-    digitalWrite(STATUS_LED, LOW);
+    statusLed(false);
     if (now - lastMqttTryMs > 5000) {
       lastMqttTryMs = now;
       Serial.printf("Wi-Fi OK (%s), connecting MQTT %s:%d\n",
@@ -210,7 +220,7 @@ void loop() {
     }
     return;
   }
-  digitalWrite(STATUS_LED, HIGH);
+  statusLed(true);
   mqtt.loop();
 
   checkPir();
